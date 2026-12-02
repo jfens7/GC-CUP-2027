@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Live Draw | Gold Coast Cup 2027</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <nav class="navbar">
+    <a href="/" class="brand">GOLD COAST CUP <span>2027</span></a>
+    <div class="nav-links">
+      <a href="/">Info</a>
+      <a href="/draw" class="active">Live Draw</a>
+      <a href="/admin">Admin</a>
+      <a href="/register" class="btn btn-gold btn-sm">Register Here</a>
+    </div>
+  </nav>
+
+  <main class="container">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem; margin-bottom:1.5rem;">
+      <div>
+        <div class="pill-badge" style="margin-bottom:0.4rem;">Automated Bracket</div>
+        <h1 style="font-size:2rem;">Tournament Draw</h1>
+      </div>
+      <div class="tabs" style="margin-bottom:0;">
+        <button class="tab-btn active" onclick="selectDivision('Over 1000', this)">Over 1000</button>
+        <button class="tab-btn" onclick="selectDivision('1001 to 1400', this)">1001 to 1400</button>
+      </div>
+    </div>
+
+    <div id="bracketContainer" class="bracket-wrapper"></div>
+  </main>
+
+  <script>
+    let currentDiv = "Over 1000";
+
+    function selectDivision(div, btn) {
+      currentDiv = div;
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      loadDraw();
+    }
+
+    function getRoundLabel(roundNum, totalRounds) {
+      const diff = totalRounds - roundNum;
+      if (diff === 0) return "Final";
+      if (diff === 1) return "Semi-Finals";
+      if (diff === 2) return "Quarter-Finals";
+      return `Round ${roundNum}`;
+    }
+
+    async function loadDraw() {
+      const res = await fetch(`/api/draw?division=${encodeURIComponent(currentDiv)}`);
+      const data = await res.json();
+      const container = document.getElementById("bracketContainer");
+
+      if (!data.matches || data.matches.length === 0) {
+        container.innerHTML = `
+          <div class="card" style="width:100%; text-align:center; padding:3rem;">
+            <h3>Draw Pending</h3>
+            <p style="color:var(--muted); margin-top:0.4rem;">The draw for <strong>${currentDiv}</strong> has not been generated yet.</p>
+          </div>`;
+        return;
+      }
+
+      const rounds = {};
+      let maxRound = 1;
+      data.matches.forEach(m => {
+        if (!rounds[m.round_num]) rounds[m.round_num] = [];
+        rounds[m.round_num].push(m);
+        if (m.round_num > maxRound) maxRound = m.round_num;
+      });
+
+      container.innerHTML = Object.keys(rounds).map(rNum => {
+        const matchesHtml = rounds[rNum].map(m => {
+          const p1Win = m.winner_id && m.winner_id === m.player1_id;
+          const p2Win = m.winner_id && m.winner_id === m.player2_id;
+          const isLive = m.status === "live";
+
+          return `
+            <div class="match-box ${isLive ? 'live' : ''}">
+              <div class="match-header">
+                <span>Match #${m.match_num}</span>
+                <span>${isLive ? 'LIVE' : (m.set_scores || m.status.toUpperCase())}</span>
+              </div>
+              <div class="player-row ${p1Win ? 'winner' : ''}">
+                <span>${m.player1_name || 'TBD'}</span>
+                <span class="score-pill">${m.score1}</span>
+              </div>
+              <div class="player-row ${p2Win ? 'winner' : ''}">
+                <span>${m.player2_name || 'TBD'}</span>
+                <span class="score-pill">${m.score2}</span>
+              </div>
+            </div>`;
+        }).join("");
+
+        return `
+          <div class="bracket-round">
+            <div class="round-title">${getRoundLabel(parseInt(rNum), maxRound)}</div>
+            ${matchesHtml}
+          </div>`;
+      }).join("");
+    }
+
+    loadDraw();
+    setInterval(loadDraw, 10000);
+  </script>
+</body>
+</html>

@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gold Coast Cup 2027 | GCTTA</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <nav class="navbar">
+    <a href="/" class="brand">GOLD COAST CUP <span>2027</span></a>
+    <div class="nav-links">
+      <a href="/" class="active">Info</a>
+      <a href="/update">My Registration / Pay</a>
+      <a href="/draw">Live Draw</a>
+      <a href="/admin">Admin</a>
+      <a href="/register" class="btn btn-gold btn-sm">Register Here</a>
+    </div>
+  </nav>
+
+  <!-- Always-visible sticky countdown bar even when scrolling -->
+  <div class="sticky-countdown">
+    <span class="sticky-label" id="stickyCountdownLabel">Registrations Open In:</span>
+    <span class="cd-units" id="stickyCountdownChips"></span>
+  </div>
+
+  <main class="container">
+    <section class="hero">
+      <img src="/images/Gold%20Coast%20Cup.png" alt="Gold Coast Cup 2027" class="hero-banner" onerror="this.style.display='none'">
+      <div class="pill-badge">Gold Coast Table Tennis Association</div>
+      <h1>Gold Coast Cup 2027</h1>
+      <p>48-player capped brackets (>1000 &amp; 1001–1400) with every player guaranteed 5+ matches, a <strong>player gift for every player</strong>, and a $2,000 prize pool.</p>
+      <div class="hero-actions">
+        <a href="/register" class="btn btn-gold">Register Here &rarr;</a>
+        <a href="/update" class="btn btn-glass">Already Registered? Pay / Check Code</a>
+        <a href="/draw" class="btn btn-glass">View Live Draw</a>
+      </div>
+    </section>
+
+    <section class="grid-3">
+      <div class="card card-gold">
+        <div class="pill-badge" style="margin-bottom:0.75rem;">Total Prize Pool</div>
+        <div class="stat-value">$2,000</div>
+        <p style="color:var(--muted); margin-top:0.5rem;">Cash &amp; trophy payouts across both rating brackets.</p>
+      </div>
+
+      <div class="card">
+        <div class="pill-badge" style="margin-bottom:0.75rem;">Tournament Start &amp; Venue</div>
+        <h3 id="liveEventDateDisplay">22 May 2027</h3>
+        <p id="liveOpenDateSub" style="color:var(--gold); font-size:0.85rem; font-weight:600; margin-top:0.25rem;">Registrations open: 16 April 2027</p>
+        <p style="color:var(--muted); margin-top:0.35rem; font-size:0.9rem;">GCTTA &bull; 154 Queen Street, Southport QLD</p>
+      </div>
+
+      <div class="card">
+        <div class="pill-badge" style="margin-bottom:0.75rem;">Entry Fee &amp; Player Gift</div>
+        <div class="stat-value" id="liveFeeDisplay">$65</div>
+        <p style="color:var(--muted); margin-top:0.5rem;">Includes a <strong>player gift for every player</strong> + 5+ guaranteed matches. Only paid entries lock in one of the 48 spots per event.</p>
+      </div>
+    </section>
+
+    <section style="margin-top: 3.5rem;">
+      <h2 style="font-size:1.6rem; margin-bottom:0.4rem;">Automatic Rating Brackets (48 Paid Spots Each)</h2>
+      <p style="color:var(--muted);">Your RatingsCentral rating automatically places you into the right 48-player bracket. Every player receives a tournament gift upon check-in.</p>
+
+      <div class="grid-3">
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <h3>Over 1000</h3>
+            <span class="pill-badge" id="spotsO1000" style="margin:0;">48 / 48 Spots Open</span>
+          </div>
+          <p style="color:var(--muted); margin-top:0.5rem;">For players rated above 1400 on RatingsCentral. Group round-robin + Championship &amp; Consolation knockout stages + player gift.</p>
+        </div>
+
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <h3>1001 to 1400</h3>
+            <span class="pill-badge" id="spotsU1400" style="margin:0;">48 / 48 Spots Open</span>
+          </div>
+          <p style="color:var(--muted); margin-top:0.5rem;">For players rated between 1001 and 1400 on RatingsCentral. Every player guaranteed 5+ matches + player gift.</p>
+        </div>
+      </div>
+
+      <div style="margin-top: 2rem; text-align: center;">
+        <a href="/register" class="btn btn-gold">Register Here &rarr;</a>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    let cfgData = {
+      reg_open: "2027-04-16T09:00:00+10:00",
+      reg_close: "2027-05-15T23:59:59+10:00",
+      event_start: "2027-05-22T09:00:00+10:00"
+    };
+
+    function breakdownDuration(ms) {
+      if (ms <= 0) return { months: 0, weeks: 0, days: 0, hrs: 0, min: 0, sec: 0 };
+      const totalSec = Math.floor(ms / 1000);
+      const secInMonth = 30 * 86400;
+      const secInWeek = 7 * 86400;
+      const secInDay = 86400;
+
+      const months = Math.floor(totalSec / secInMonth);
+      let rem = totalSec % secInMonth;
+      const weeks = Math.floor(rem / secInWeek);
+      rem %= secInWeek;
+      const days = Math.floor(rem / secInDay);
+      rem %= secInDay;
+      const hrs = Math.floor(rem / 3600);
+      rem %= 3600;
+      const min = Math.floor(rem / 60);
+      const sec = rem % 60;
+      return { months, weeks, days, hrs, min, sec };
+    }
+
+    function renderChips(b) {
+      const pad = n => String(n).padStart(2, "0");
+      return `
+        <span class="cd-chip"><b>${b.months}</b> mo</span>
+        <span class="cd-chip"><b>${b.weeks}</b> wk</span>
+        <span class="cd-chip"><b>${b.days}</b> d</span>
+        <span class="cd-chip"><b>${pad(b.hrs)}</b> hr</span>
+        <span class="cd-chip"><b>${pad(b.min)}</b> min</span>
+        <span class="cd-chip"><b>${pad(b.sec)}</b> sec</span>
+      `;
+    }
+
+    function tickStickyCountdown() {
+      const now = Date.now();
+      const openMs = new Date(cfgData.reg_open).getTime();
+      const closeMs = new Date(cfgData.reg_close).getTime();
+      const labelEl = document.getElementById("stickyCountdownLabel");
+      const chipsEl = document.getElementById("stickyCountdownChips");
+
+      if (now < openMs) {
+        labelEl.textContent = "Registrations Open In:";
+        chipsEl.innerHTML = renderChips(breakdownDuration(openMs - now));
+      } else if (now < closeMs) {
+        labelEl.textContent = "Registrations Close In:";
+        chipsEl.innerHTML = renderChips(breakdownDuration(closeMs - now));
+      } else {
+        labelEl.textContent = "Registrations:";
+        chipsEl.innerHTML = `<span class="cd-chip"><b>CLOSED</b></span>`;
+      }
+    }
+
+    function formatPrettyDate(isoStr) {
+      try {
+        return new Date(isoStr).toLocaleDateString("en-AU", { day: "numeric", month: "long", year: "numeric" });
+      } catch (e) {
+        return isoStr;
+      }
+    }
+
+    async function loadLiveConfig() {
+      try {
+        const res = await fetch("/api/config");
+        const cfg = await res.json();
+        cfgData = { ...cfgData, ...cfg };
+        if (cfg.entry_fee !== undefined) {
+          const fee = Number(cfg.entry_fee);
+          document.getElementById("liveFeeDisplay").textContent = fee % 1 === 0 ? `$${fee}` : `$${fee.toFixed(2)}`;
+        }
+        if (cfg.event_start) {
+          document.getElementById("liveEventDateDisplay").textContent = formatPrettyDate(cfg.event_start);
+        }
+        if (cfg.reg_open) {
+          document.getElementById("liveOpenDateSub").textContent = `Registrations open: ${formatPrettyDate(cfg.reg_open)}`;
+        }
+        if (cfg.spots_remaining) {
+          document.getElementById("spotsO1000").textContent = `${cfg.spots_remaining["Over 1000"]} / ${cfg.cap_per_bracket} Spots Open`;
+          document.getElementById("spotsU1400").textContent = `${cfg.spots_remaining["1001 to 1400"]} / ${cfg.cap_per_bracket} Spots Open`;
+        }
+      } catch (e) {}
+      tickStickyCountdown();
+    }
+
+    setInterval(tickStickyCountdown, 1000);
+    loadLiveConfig();
+  </script>
+</body>
+</html>

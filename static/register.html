@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Register | Gold Coast Cup 2027</title>
+  <link rel="stylesheet" href="/style.css">
+  <style>
+    .early-banner {
+      background: rgba(245, 196, 81, 0.14);
+      border: 1px solid rgba(245, 196, 81, 0.5);
+      color: #fde68a;
+      padding: 0.75rem 1rem;
+      border-radius: 12px;
+      text-align: center;
+      font-weight: 700;
+      margin-bottom: 1.5rem;
+    }
+    .overlay-lock {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 7, 11, 0.88);
+      backdrop-filter: blur(14px);
+      z-index: 999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+    .rc-card {
+      padding: 0.85rem 1rem;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(15, 18, 26, 0.9);
+      margin-top: 0.6rem;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .rc-card:hover {
+      border-color: var(--gold);
+    }
+    .rc-card-selected {
+      border: 2px solid var(--gold) !important;
+      background: rgba(245, 196, 81, 0.16) !important;
+    }
+    .status-box {
+      border-radius: 12px;
+      padding: 0.9rem 1rem;
+      margin-bottom: 1rem;
+      font-size: 0.88rem;
+      border: 1px solid var(--border);
+      background: rgba(15, 18, 25, 0.9);
+    }
+    .status-ok {
+      border-color: rgba(16, 185, 129, 0.45);
+      color: #6ee7b7;
+      background: rgba(16, 185, 129, 0.08);
+    }
+    .status-warn {
+      border-color: rgba(245, 196, 81, 0.5);
+      color: #fde68a;
+      background: rgba(245, 196, 81, 0.08);
+    }
+    textarea {
+      width: 100%;
+      padding: 0.75rem 1rem;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(10, 12, 16, 0.85);
+      color: var(--text);
+      font-size: 0.92rem;
+      outline: none;
+      resize: vertical;
+      min-height: 85px;
+    }
+    textarea:focus {
+      border-color: var(--gold);
+    }
+    .code-box {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 1.65rem;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      color: var(--gold);
+      background: rgba(245, 196, 81, 0.1);
+      border: 1px dashed var(--gold);
+      padding: 0.85rem 1.25rem;
+      border-radius: 14px;
+      margin: 1rem auto;
+      display: inline-block;
+    }
+    .stripe-card-sim {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 1rem;
+      margin: 1rem 0;
+      text-align: left;
+    }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <a href="/" class="brand">GOLD COAST CUP <span>2027</span></a>
+    <div class="nav-links">
+      <a href="/">Info</a>
+      <a href="/update">My Registration / Pay</a>
+      <a href="/draw">Live Draw</a>
+      <a href="/admin">Admin</a>
+      <a href="/register" class="btn btn-gold btn-sm">Register Here</a>
+    </div>
+  </nav>
+
+  <!-- Always-visible sticky countdown bar even when scrolling -->
+  <div class="sticky-countdown">
+    <span class="sticky-label" id="stickyCountdownLabel">Registrations Open In:</span>
+    <span class="cd-units" id="stickyCountdownChips"></span>
+  </div>
+
+  <!-- PRE-OPENING / CLOSED LOCK OVERLAY -->
+  <div id="gateOverlay" class="overlay-lock">
+    <div class="card card-gold form-card" style="text-align:center; width:100%;">
+      <div class="pill-badge" id="gateBadge">Opening Soon</div>
+      <h2 id="gateTitle" style="font-size:1.75rem; margin-bottom:0.35rem;">Registrations Open Soon</h2>
+      <p id="gateSubtitle" style="color:var(--muted); font-size:0.95rem;">Entries open on 16 April 2027 for the 22 May 2027 tournament.</p>
+
+      <div class="cd-grid" id="overlayCountdownGrid"></div>
+
+      <hr style="border:none; border-top:1px solid var(--border); margin:1.15rem 0;">
+      <p style="font-size:0.78rem; color:var(--muted); text-transform:uppercase; font-weight:700; margin-bottom:0.5rem;">Early-Access Testing / Bypass Code</p>
+      <input type="password" id="earlyCodeInput" placeholder="Enter access code" style="margin-bottom:0.75rem; text-align:center;">
+      <button type="button" class="btn btn-gold" style="width:100%;" onclick="submitEarlyAccess()">Unlock Form</button>
+      <p id="gateError" class="hidden" style="color:#f87171; margin-top:0.5rem; font-size:0.85rem;">Invalid access code</p>
+    </div>
+  </div>
+
+  <!-- STRIPE CHECKOUT MODAL -->
+  <div id="stripeModal" class="overlay-lock hidden">
+    <div class="card form-card" style="width:100%; text-align:center;">
+      <div class="pill-badge" style="color:#a5b4fc; border-color:#6366f1;">Stripe Secure Checkout</div>
+      <h3 id="stripeTitle" style="font-size:1.45rem; margin-bottom:0.3rem;">Gold Coast Cup 2027 Entry</h3>
+      <p id="stripeSubtitle" style="color:var(--muted); font-size:0.9rem;">Complete payment to finalize registration.</p>
+      <div id="stripeAmountDisplay" class="stat-value" style="margin:1rem 0;">$65.00 AUD</div>
+
+      <div class="stripe-card-sim">
+        <div style="font-size:0.78rem; color:#94a3b8; margin-bottom:0.4rem;">STRIPE CHECKOUT SESSION: <span id="stripeSessionTag" style="font-family:monospace;">cs_test_...</span></div>
+        <div id="stripeModeNote" style="font-size:0.86rem; color:#e2e8f0;">
+          Ready to authorize payment and record registration.
+        </div>
+      </div>
+
+      <div style="display:flex; gap:0.75rem;">
+        <button type="button" id="confirmStripeBtn" onclick="finalizeStripeRegistration()" class="btn btn-gold" style="flex:2;">Confirm Stripe Payment</button>
+        <button type="button" onclick="closeStripeModal()" class="btn btn-glass" style="flex:1;">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <main class="container">
+    <div id="earlyAccessBanner" class="early-banner hidden">
+      EARLY-ACCESS TEST MODE ACTIVE (Code: ya-mum) — Stripe Checkout charges $0.00 and entries do NOT count toward the 48-spot allocation.
+    </div>
+
+    <div class="card form-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; margin-bottom:1rem;">
+        <div class="pill-badge" style="margin-bottom:0;">Player Entry</div>
+        <button type="button" class="btn btn-danger btn-sm" onclick="clearProgress()">Start Over</button>
+      </div>
+
+      <h2 style="font-size:1.8rem; margin-bottom:0.4rem;">Gold Coast Cup 2027 Registration</h2>
+      <p style="color:var(--muted); margin-bottom:1.4rem;">Capped at <strong>48 paid players</strong> per bracket (<strong>1001 to 1400</strong> &amp; <strong>Over 1000</strong>). Includes a <strong>player gift for every player</strong>.</p>
+
+      <form id="regForm" onsubmit="return false;">
+        <div class="card" style="padding:1.1rem; margin-bottom:1.2rem; background:rgba(15,20,30,0.85);">
+          <label style="color:var(--gold); font-weight:700; font-size:0.85rem; display:block; margin-bottom:0.5rem;">TTA National Member ID Auto-Fill</label>
+          <div style="display:flex; gap:0.6rem; flex-wrap:wrap;">
+            <input type="text" id="nationalId" placeholder="Enter National Member ID" style="flex:2; min-width:180px;">
+            <button type="button" class="btn btn-gold btn-sm" onclick="autoFillByNationalId()">Auto-Fill Details</button>
+            <button type="button" class="btn btn-glass btn-sm" onclick="lookupTtaByName()">Lookup TTA ID By Name</button>
+          </div>
+          <div id="ttaIdFeedback" style="font-size:0.84rem; margin-top:0.5rem; color:var(--muted);"></div>
+        </div>
+
+        <div class="grid-3" style="margin-top:0; gap:1rem;">
+          <div class="form-group">
+            <label>First Name *</label>
+            <input type="text" id="firstName" required placeholder="First name">
+          </div>
+          <div class="form-group">
+            <label>Last Name *</label>
+            <input type="text" id="lastName" required placeholder="Last name">
+          </div>
+        </div>
+
+        <div class="grid-3" style="margin-top:0; gap:1rem;">
+          <div class="form-group">
+            <label>Email * (Unique profile code sent here)</label>
+            <input type="email" id="email" required placeholder="you@example.com">
+          </div>
+          <div class="form-group">
+            <label>Mobile Number *</label>
+            <input type="tel" id="phone" required placeholder="0400 000 000" onfocus="autoSearchRc(true)" onblur="autoSearchRc(true)">
+          </div>
+        </div>
+
+        <div class="grid-3" style="margin-top:0; gap:1rem;">
+          <div class="form-group">
+            <label>Date of Birth *</label>
+            <input type="text" id="dob" required placeholder="DD/MM/YYYY">
+          </div>
+          <div class="form-group">
+            <label>Gender *</label>
+            <select id="gender" required>
+              <option value="">Select gender</option>
+              <option value="Male">Male</option>
+              <option value="Female">Female</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Club Affiliation *</label>
+          <input type="text" id="club" required value="Gold Coast Table Tennis">
+        </div>
+
+        <div class="card" style="padding:1.1rem; margin-bottom:1.2rem; background:rgba(15,20,30,0.85);">
+          <label style="color:var(--gold); font-weight:700; font-size:0.85rem; display:block; margin-bottom:0.4rem;">RatingsCentral Profile (Auto-Searched as Last, First)</label>
+          <div style="display:flex; gap:0.6rem;">
+            <input type="text" id="rcProfile" placeholder="Last, First or RC ID" style="flex:2;">
+            <button type="button" class="btn btn-glass btn-sm" onclick="runRcSearch()">FIND PROFILE</button>
+          </div>
+          <div id="rcLookupResults"></div>
+          <div id="rcStatusBox" class="status-box hidden" style="margin-top:0.75rem;"></div>
+
+          <div id="rcFallbackBox" class="form-group hidden" style="margin-top:0.75rem; margin-bottom:0;">
+            <label style="color:#fde68a;">RatingsCentral Profile Not Found — Enter Details for Admin Check *</label>
+            <textarea id="admin_rc_notes" placeholder="Enter your RatingsCentral profile name, RC ID, club, or rating. Your registration will be placed on hold until admin confirms details or spots are filled."></textarea>
+          </div>
+        </div>
+
+        <div class="grid-3" style="margin-top:0; gap:1rem;">
+          <div class="form-group">
+            <label>Confirmed RC Rating *</label>
+            <input type="number" id="rating" required placeholder="e.g. 1228" min="1001" max="3000">
+          </div>
+          <div class="form-group">
+            <label>Auto-Assigned Bracket</label>
+            <input type="text" id="autoBracketDisplay" readonly value="Enter rating (>1000)" style="color:var(--gold); font-weight:700;">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Payment Option</label>
+          <select id="paymentChoice">
+            <option value="paid">Pay Now via Stripe — Lock In Spot Immediately</option>
+            <option value="unpaid">Register Now, Pay Later via Unique Email Code (Does NOT reserve a spot until paid)</option>
+          </select>
+        </div>
+
+        <button type="button" id="submitRegBtn" class="btn btn-gold" style="width:100%; margin-top:0.5rem;" onclick="initiateRegistrationFlow()">
+          Proceed to Stripe Payment ($65)
+        </button>
+      </form>
+
+      <div id="regSuccess" class="hidden" style="text-align:center; padding:1.5rem 0;">
+        <div id="successBadge" class="pill-badge" style="color:var(--success); border-color:var(--success);">CONFIRMED</div>
+        <h3 id="successTitle" style="font-size:1.5rem; margin-bottom:0.4rem;">Registration Saved</h3>
+        <div style="font-size:0.85rem; color:var(--muted);">Your Unique Profile Code (also sent to your email):</div>
+        <div id="uniqueCodeDisplay" class="code-box">GC-XXXXXX</div>
+        <p id="successMsg" style="color:var(--muted); margin-bottom:1.5rem;">Your entry is recorded.</p>
+        <div style="display:flex; gap:0.8rem; justify-content:center; flex-wrap:wrap;">
+          <a href="/update" class="btn btn-glass">Pay / Manage With Code</a>
+          <a href="/draw" class="btn btn-gold">View Live Draw</a>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    let liveConfig = {
+      entry_fee: 65,
+      active_charge_fee: 65,
+      is_before_open: true,
+      is_after_close: false,
+      reg_open: "2027-04-16T09:00:00+10:00",
+      reg_close: "2027-05-15T23:59:59+10:00"
+    };
+    let unlockedCode = sessionStorage.getItem("gc_early_code") || "";
+    let rcProfileConfirmed = false;
+    let rcSelectedInfo = "";
+    let rcSelectedId = "";
+    let rcDebounceTimer = null;
+    let pendingPayload = null;
+
+    function breakdownDuration(ms) {
+      if (ms <= 0) return { months: 0, weeks: 0, days: 0, hrs: 0, min: 0, sec: 0 };
+      const totalSec = Math.floor(ms / 1000);
+      const secInMonth = 30 * 86400;
+      const secInWeek = 7 * 86400;
+      const secInDay = 86400;
+
+      const months = Math.floor(totalSec / secInMonth);
+      let rem = totalSec % secInMonth;
+      const weeks = Math.floor(rem / secInWeek);
+      rem %= secInWeek;
+      const days = Math.floor(rem / secInDay);
+      rem %= secInDay;
+      const hrs = Math.floor(rem / 3600);
+      rem %= 3600;
+      const min = Math.floor(rem / 60);
+      const sec = rem % 60;
+      return { months, weeks, days, hrs, min, sec };
+    }
+
+    function renderChips(b) {
+      const pad = n => String(n).padStart(2, "0");
+      return `
+        <span class="cd-chip"><b>${b.months}</b> mo</span>
+        <span class="cd-chip"><b>${b.weeks}</b> wk</span>
+        <span class="cd-chip"><b>${b.days}</b> d</span>
+        <span class="cd-chip"><b>${pad(b.hrs)}</b> hr</span>
+        <span class="cd-chip"><b>${pad(b.min)}</b> min</span>
+        <span class="cd-chip"><b>${pad(b.sec)}</b> sec</span>
+      `;
+    }
+
+    function renderOverlayTiles(b) {
+      const pad = n => String(n).padStart(2, "0");
+      document.getElementById("overlayCountdownGrid").innerHTML = `
+        <div class="cd-tile"><div class="cd-num">${b.months}</div><div class="cd-lbl">Months</div></div>
+        <div class="cd-tile"><div class="cd-num">${b.weeks}</div><div class="cd-lbl">Weeks</div></div>
+        <div class="cd-tile"><div class="cd-num">${b.days}</div><div class="cd-lbl">Days</div></div>
+        <div class="cd-tile"><div class="cd-num">${pad(b.hrs)}</div><div class="cd-lbl">Hours</div></div>
+        <div class="cd-tile"><div class="cd-num">${pad(b.min)}</div><div class="cd-lbl">Mins</div></div>
+        <div class="cd-tile"><div class="cd-num">${pad(b.sec)}</div><div class="cd-lbl">Secs</div></div>
+      `;
+    }
+
+    function isEarlyAccessActive() {
+      return Date.now() < new Date(liveConfig.reg_open).getTime() && unlockedCode === "ya-mum";
+    }
+
+    function effectiveFee() {
+      return isEarlyAccessActive() ? 0 : Number(liveConfig.entry_fee || 65);
+    }
+
+    function updateSubmitText() {
+      const choice = document.getElementById("paymentChoice").value;
+      const btn = document.getElementById("submitRegBtn");
+      const fee = effectiveFee();
+      const feeStr = fee === 0 ? "$0.00 (Early Access Test)" : (fee % 1 === 0 ? `$${fee}` : `$${fee.toFixed(2)}`);
+
+      if (isEarlyAccessActive()) {
+        document.getElementById("earlyAccessBanner").classList.remove("hidden");
+      } else {
+        document.getElementById("earlyAccessBanner").classList.add("hidden");
+      }
+
+      btn.textContent = choice === "paid"
+        ? `Proceed to Stripe Checkout (${feeStr})`
+        : `Save Registration & Get Unique Code (Pay ${feeStr} Later)`;
+    }
+
+    document.getElementById("paymentChoice").addEventListener("change", updateSubmitText);
+
+    function evaluateGate() {
+      const overlay = document.getElementById("gateOverlay");
+      const badge = document.getElementById("gateBadge");
+      const title = document.getElementById("gateTitle");
+      const sub = document.getElementById("gateSubtitle");
+      const stickyLabel = document.getElementById("stickyCountdownLabel");
+      const stickyChips = document.getElementById("stickyCountdownChips");
+
+      const now = Date.now();
+      const openMs = new Date(liveConfig.reg_open).getTime();
+      const closeMs = new Date(liveConfig.reg_close).getTime();
+
+      if (now < openMs) {
+        const b = breakdownDuration(openMs - now);
+        renderOverlayTiles(b);
+        stickyLabel.textContent = "Registrations Open In:";
+        stickyChips.innerHTML = renderChips(b);
+
+        if (unlockedCode === "ya-mum" || unlockedCode === "gctta01") {
+          overlay.classList.add("hidden");
+        } else {
+          overlay.classList.remove("hidden");
+          badge.textContent = "Opening Soon";
+          title.textContent = "Registrations Open Soon";
+          const openPretty = new Date(openMs).toLocaleString("en-AU", { dateStyle: "long", timeStyle: "short" });
+          sub.textContent = `Entries officially open on ${openPretty}.`;
+        }
+      } else if (now >= closeMs) {
+        renderOverlayTiles(breakdownDuration(0));
+        stickyLabel.textContent = "Registrations:";
+        stickyChips.innerHTML = `<span class="cd-chip"><b>CLOSED</b></span>`;
+
+        if (unlockedCode === "gctta01") {
+          overlay.classList.add("hidden");
+        } else {
+          overlay.classList.remove("hidden");
+          badge.textContent = "Entries Closed";
+          title.textContent = "Registrations Closed";
+          sub.textContent = "The deadline for entries has passed.";
+        }
+      } else {
+        overlay.classList.add("hidden");
+        stickyLabel.textContent = "Registrations Close In:";
+        stickyChips.innerHTML = renderChips(breakdownDuration(closeMs - now));
+      }
+      updateSubmitText();
+    }
+
+    async function submitEarlyAccess() {
+      const code = document.getElementById("earlyCodeInput").value.trim();
+      const res = await fetch("/api/bypass", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code })
+      });
+      if (res.ok) {
+        unlockedCode = code;
+        sessionStorage.setItem("gc_early_code", code);
+        document.getElementById("gateError").classList.add("hidden");
+        evaluateGate();
+      } else {
+        document.getElementById("gateError").classList.remove("hidden");
+      }
+    }
+
+    // Render countdown immediately on load without waiting for network
+    evaluateGate();
+    setInterval(evaluateGate, 1000);
+
+    fetch("/api/config")
+      .then(r => r.json())
+      .then(cfg => {
+        liveConfig = { ...liveConfig, ...cfg };
+        evaluateGate();
+      })
+      .catch(() => {});
+
+    function updateBracketPreview() {
+      const r = parseInt(document.getElementById("rating").value || "0");
+      const el = document.getElementById("autoBracketDisplay");
+      if (r <= 1000) el.value = "Must be > 1000";
+      else if (r <= 1400) el.value = "1001 to 1400";
+      else el.value = "Over 1000";
+    }
+
+    document.getElementById("rating").addEventListener("input", updateBracketPreview);
+
+    function formatLastFirst() {
+      const first = document.getElementById("firstName").value.trim();
+      const last = document.getElementById("lastName").value.trim();
+      if (first && last) return `${last}, ${first}`;
+      return `${first} ${last}`.trim();
+    }
+
+    function autoSearchRc(immediate = false) {
+      const formatted = formatLastFirst();
+      if (formatted.length < 2) return;
+      document.getElementById("rcProfile").value = formatted;
+
+      clearTimeout(rcDebounceTimer);
+      if (immediate) runRcSearch();
+      else rcDebounceTimer = setTimeout(runRcSearch, 650);
+    }
+
+    document.getElementById("firstName").addEventListener("input", () => { rcProfileConfirmed = false; autoSearchRc(false); });
+    document.getElementById("lastName").addEventListener("input", () => { rcProfileConfirmed = false; autoSearchRc(false); });
+
+    async function runRcSearch() {
+      const q = document.getElementById("rcProfile").value.trim() || formatLastFirst();
+      if (q.length < 2) return;
+
+      const resultsDiv = document.getElementById("rcLookupResults");
+      const statusBox = document.getElementById("rcStatusBox");
+      const fallbackBox = document.getElementById("rcFallbackBox");
+
+      resultsDiv.innerHTML = `<div style="font-size:0.84rem; color:var(--muted); margin-top:0.5rem;">Searching RatingsCentral for "${q}"...</div>`;
+      statusBox.classList.add("hidden");
+
+      try {
+        const res = await fetch("/api/rc-lookup", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ query: q })
+        });
+        const data = await res.json();
+
+        if (data.found && data.profiles && data.profiles.length > 0) {
+          fallbackBox.classList.add("hidden");
+          resultsDiv.innerHTML = data.profiles.map((p, idx) => `
+            <div class="rc-card" data-idx="${idx}" onclick="selectRcProfile(${idx})">
+              <div style="font-weight:700; color:var(--text);">${p.name}</div>
+              <div style="font-size:0.84rem; color:var(--gold);">Rating: ${p.rating} &bull; Bracket: ${p.bracket} &bull; ${p.club}</div>
+            </div>
+          `).join("");
+          window._rcProfiles = data.profiles;
+          statusBox.classList.remove("hidden", "status-warn");
+          statusBox.classList.add("status-ok");
+          statusBox.textContent = "Click your matching RatingsCentral profile card above to lock in your rating and bracket.";
+        } else {
+          resultsDiv.innerHTML = "";
+          rcProfileConfirmed = false;
+          rcSelectedInfo = "";
+          fallbackBox.classList.remove("hidden");
+          statusBox.classList.remove("hidden", "status-ok");
+          statusBox.classList.add("status-warn");
+          statusBox.textContent = "No RatingsCentral profile matched. Enter your RatingsCentral details below—your entry will be held until admin confirms or spots are filled.";
+        }
+      } catch (err) {
+        resultsDiv.innerHTML = "";
+        rcProfileConfirmed = false;
+        fallbackBox.classList.remove("hidden");
+        statusBox.classList.remove("hidden", "status-ok");
+        statusBox.classList.add("status-warn");
+        statusBox.textContent = "RatingsCentral lookup unavailable. Enter your profile details below for admin hold review.";
+      }
+    }
+
+    function selectRcProfile(idx) {
+      const p = (window._rcProfiles || [])[idx];
+      if (!p) return;
+      document.querySelectorAll(".rc-card").forEach(c => c.classList.remove("rc-card-selected"));
+      const card = document.querySelector(`.rc-card[data-idx="${idx}"]`);
+      if (card) card.classList.add("rc-card-selected");
+
+      rcProfileConfirmed = true;
+      rcSelectedInfo = p.summary;
+      rcSelectedId = p.rc_id || "";
+      document.getElementById("rating").value = p.rating;
+      updateBracketPreview();
+
+      const statusBox = document.getElementById("rcStatusBox");
+      statusBox.classList.remove("hidden", "status-warn");
+      statusBox.classList.add("status-ok");
+      statusBox.innerHTML = `<strong>Selected:</strong> ${p.summary} &rarr; <strong>${p.bracket}</strong>`;
+    }
+
+    async function autoFillByNationalId() {
+      const nationalId = document.getElementById("nationalId").value.trim();
+      const fb = document.getElementById("ttaIdFeedback");
+      if (!nationalId) { fb.textContent = "Enter a National Member ID first."; return; }
+      fb.textContent = "Looking up National Member ID...";
+      const res = await fetch("/api/tta-lookup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ national_id: nationalId })
+      });
+      const data = await res.json();
+      if (data.found && data.member) {
+        const m = data.member;
+        if (m.first_name) document.getElementById("firstName").value = m.first_name;
+        if (m.last_name) document.getElementById("lastName").value = m.last_name;
+        if (m.email) document.getElementById("email").value = m.email;
+        if (m.phone) document.getElementById("phone").value = m.phone;
+        if (m.dob) document.getElementById("dob").value = m.dob;
+        if (m.gender) document.getElementById("gender").value = m.gender;
+        if (m.club) document.getElementById("club").value = m.club;
+        if (m.rating) { document.getElementById("rating").value = m.rating; updateBracketPreview(); }
+        fb.style.color = "#6ee7b7";
+        fb.textContent = `Auto-filled details for ${m.first_name} ${m.last_name}.`;
+        setTimeout(() => autoSearchRc(true), 400);
+      } else {
+        fb.style.color = "#fde68a";
+        fb.textContent = data.error || "ID not found; enter your details below.";
+      }
+    }
+
+    async function lookupTtaByName() {
+      const name = formatLastFirst();
+      const fb = document.getElementById("ttaIdFeedback");
+      if (!name) { fb.textContent = "Enter your first and last name first."; return; }
+      fb.textContent = "Searching TTA records...";
+      const res = await fetch("/api/tta-lookup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name })
+      });
+      const data = await res.json();
+      if (data.found && data.matches && data.matches.length > 0) {
+        const m = data.matches[0];
+        if (m.national_id && m.national_id !== "N/A") document.getElementById("nationalId").value = m.national_id;
+        fb.style.color = "#6ee7b7";
+        fb.textContent = `Found: ${m.full_name} (ID: ${m.national_id})`;
+      } else {
+        fb.style.color = "#fde68a";
+        fb.textContent = "No TTA record found by name.";
+      }
+    }
+
+    async function initiateRegistrationFlow() {
+      const form = document.getElementById("regForm");
+      const inputs = form.querySelectorAll("input[required], select[required]");
+      for (const el of inputs) {
+        if (!el.checkValidity()) { el.reportValidity(); return; }
+      }
+
+      const rating = parseInt(document.getElementById("rating").value || "0");
+      if (rating <= 1000) {
+        alert("This event is only for players rated over 1000 on RatingsCentral.");
+        return;
+      }
+
+      const fallbackVisible = !document.getElementById("rcFallbackBox").classList.contains("hidden");
+      const notes = document.getElementById("admin_rc_notes").value.trim();
+      if (!rcProfileConfirmed && (!fallbackVisible || notes.length < 4)) {
+        alert("Please select your RatingsCentral profile card, or enter your RatingsCentral profile details for admin hold review.");
+        return;
+      }
+
+      const wantsPayNow = document.getElementById("paymentChoice").value === "paid";
+      const fullName = `${document.getElementById("firstName").value.trim()} ${document.getElementById("lastName").value.trim()}`.trim();
+      const bracket = rating <= 1400 ? "1001 to 1400" : "Over 1000";
+
+      pendingPayload = {
+        national_id: document.getElementById("nationalId").value.trim(),
+        first_name: document.getElementById("firstName").value.trim(),
+        last_name: document.getElementById("lastName").value.trim(),
+        email: document.getElementById("email").value.trim(),
+        phone: document.getElementById("phone").value.trim(),
+        dob: document.getElementById("dob").value.trim(),
+        gender: document.getElementById("gender").value,
+        club: document.getElementById("club").value.trim(),
+        tta_id: document.getElementById("nationalId").value.trim(),
+        rc_id: rcSelectedId,
+        rating: rating,
+        paid: wantsPayNow,
+        payment_method: wantsPayNow ? "STRIPE" : "UNPAID",
+        rc_verified: rcProfileConfirmed,
+        rc_profile_info: rcSelectedInfo,
+        admin_rc_notes: notes,
+        early_access_code: unlockedCode
+      };
+
+      if (!wantsPayNow && !isEarlyAccessActive()) {
+        await submitRegistrationToServer(pendingPayload);
+        return;
+      }
+
+      const stripeRes = await fetch("/api/create_stripe_checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          full_name: fullName,
+          division: bracket,
+          early_access_code: unlockedCode
+        })
+      });
+      const stripeData = await stripeRes.json();
+      if (!stripeData.ok) {
+        alert(stripeData.error || "Could not initialize Stripe checkout.");
+        return;
+      }
+
+      if (stripeData.mode === "stripe_redirect" && stripeData.checkout_url) {
+        window.location.href = stripeData.checkout_url;
+        return;
+      }
+
+      const amt = Number(stripeData.charge_amount || 0);
+      document.getElementById("stripeAmountDisplay").textContent = `$${amt.toFixed(2)} AUD`;
+      document.getElementById("stripeSessionTag").textContent = stripeData.session_id;
+      document.getElementById("stripeTitle").textContent = `${fullName} — ${bracket}`;
+      document.getElementById("stripeModeNote").textContent = stripeData.is_test_entry
+        ? "Early-Access Test Mode (ya-mum): $0.00 Stripe test authorization. Entry saves as PAID for full testing without using one of the 48 real spots."
+        : `Standard Tournament Entry: $${amt.toFixed(2)} AUD. Authorizing locks in your spot in the 48-player bracket.`;
+
+      document.getElementById("stripeModal").classList.remove("hidden");
+    }
+
+    function closeStripeModal() {
+      document.getElementById("stripeModal").classList.add("hidden");
+    }
+
+    async function finalizeStripeRegistration() {
+      if (!pendingPayload) return;
+      pendingPayload.paid = true;
+      closeStripeModal();
+      await submitRegistrationToServer(pendingPayload);
+    }
+
+    async function submitRegistrationToServer(payload) {
+      const res = await fetch("/api/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+
+      if (data.ok) {
+        document.getElementById("regForm").classList.add("hidden");
+        document.getElementById("regSuccess").classList.remove("hidden");
+        document.getElementById("uniqueCodeDisplay").textContent = data.unique_code;
+        const badge = document.getElementById("successBadge");
+        const title = document.getElementById("successTitle");
+        const msg = document.getElementById("successMsg");
+
+        if (data.is_test_entry) {
+          badge.textContent = `EARLY-ACCESS TEST ($0.00) • ${data.assigned_bracket}`;
+          badge.style.color = "#fde68a";
+          badge.style.borderColor = "#f5c451";
+          title.textContent = "Test Registration Completed!";
+          msg.textContent = "Charged $0.00 via Stripe test checkout. Saved as PAID for end-to-end testing without taking up any of the 48 real allocations.";
+        } else if (data.status === "ON_HOLD") {
+          badge.textContent = `ON HOLD • ${data.assigned_bracket}`;
+          badge.style.color = "#fde68a";
+          badge.style.borderColor = "#f5c451";
+          title.textContent = "Registration Placed On Hold";
+          msg.textContent = "Your registration is saved & backed up, held until admin confirms your RatingsCentral profile details.";
+        } else if (!data.paid) {
+          badge.textContent = `UNPAID • ${data.assigned_bracket}`;
+          badge.style.color = "#fde68a";
+          badge.style.borderColor = "#f5c451";
+          title.textContent = "Registration Saved (Spot Not Reserved Yet)";
+          msg.textContent = "Only paid entries count toward the 48-player cap. Use your unique code above on the 'My Registration / Pay' page whenever you're ready to pay.";
+        } else {
+          badge.textContent = `PAID & CONFIRMED • ${data.assigned_bracket}`;
+          badge.style.color = "var(--success)";
+          badge.style.borderColor = "var(--success)";
+          title.textContent = "Spot Locked In!";
+          msg.textContent = `You have secured a paid spot in ${data.assigned_bracket}. Keep your unique code (${data.unique_code}) for your records.`;
+        }
+      } else {
+        alert(data.error || "Registration failed.");
+      }
+    }
+
+    function clearProgress() {
+      rcProfileConfirmed = false;
+      rcSelectedInfo = "";
+      rcSelectedId = "";
+      pendingPayload = null;
+      document.getElementById("regForm").reset();
+      document.getElementById("rcLookupResults").innerHTML = "";
+      document.getElementById("rcStatusBox").classList.add("hidden");
+      document.getElementById("rcFallbackBox").classList.add("hidden");
+      document.getElementById("regSuccess").classList.add("hidden");
+      document.getElementById("regForm").classList.remove("hidden");
+      updateBracketPreview();
+      updateSubmitText();
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin | Gold Coast Cup 2027</title>
+  <link rel="stylesheet" href="/style.css">
+  <style>
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 7, 11, 0.85);
+      backdrop-filter: blur(10px);
+      z-index: 999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <a href="/" class="brand">GOLD COAST CUP <span>2027</span></a>
+    <div class="nav-links">
+      <a href="/">Info</a>
+      <a href="/update">My Registration / Pay</a>
+      <a href="/draw">Live Draw</a>
+      <a href="/admin" class="active">Admin</a>
+      <button id="logoutBtn" onclick="logoutAdmin()" class="btn btn-glass btn-sm hidden">Logout</button>
+    </div>
+  </nav>
+
+  <main class="container">
+    <!-- Individual Admin Login -->
+    <div id="loginGate" class="card form-card" style="text-align:center;">
+      <div class="pill-badge">Tournament Directors</div>
+      <h2 style="margin-bottom:1rem;">Admin Login</h2>
+      <div class="form-group">
+        <input type="text" id="adminUserInput" placeholder="Username" autocomplete="username">
+      </div>
+      <div class="form-group">
+        <input type="password" id="adminPassInput" placeholder="Password" autocomplete="current-password">
+      </div>
+      <button onclick="unlockAdmin()" class="btn btn-gold" style="width:100%;">Sign In</button>
+    </div>
+
+    <!-- Admin Dashboard -->
+    <div id="adminPanel" class="hidden">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem; margin-bottom:1.25rem;">
+        <div class="pill-badge" style="margin:0;" id="loggedInAdminBadge">Logged in as Admin</div>
+        <div style="font-size:0.84rem; color:var(--muted);">All registrations &amp; edits are audited and backed up to Google Sheets.</div>
+      </div>
+
+      <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('tab-reg', this)">Registrations &amp; Revenue</button>
+        <button class="tab-btn" onclick="switchTab('tab-new', this)">New Registration</button>
+        <button class="tab-btn" onclick="switchTab('tab-tourney', this)">Tournament, Pricing &amp; Dates</button>
+        <button class="tab-btn" onclick="switchTab('tab-audit', this)">Audit Log</button>
+      </div>
+
+      <!-- TAB 1: Registrations & Revenue -->
+      <div id="tab-reg">
+        <div class="grid-3" style="margin-top:0; margin-bottom:1.8rem;">
+          <div class="card card-gold">
+            <div style="color:var(--muted); font-size:0.85rem;">Collected Revenue (Real Paid)</div>
+            <div class="stat-value" id="statRevenue">$0</div>
+          </div>
+          <div class="card">
+            <div style="color:var(--muted); font-size:0.85rem;">Unpaid Entries Total</div>
+            <div class="stat-value" style="color:#f87171;" id="statPending">$0</div>
+          </div>
+          <div class="card">
+            <div style="color:var(--muted); font-size:0.85rem;">Real Paid Spots (48 Cap Each)</div>
+            <div class="stat-value" style="color:var(--text); font-size:1.2rem;" id="statCount">0 / 48</div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:1.5rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
+          <div>
+            <div style="font-size:0.85rem; color:var(--gold); font-weight:700;">Automatic RatingsCentral List Sync &amp; Test Cleanup</div>
+            <div id="syncMetaText" style="font-size:0.85rem; color:var(--muted);">Auto-downloads when 48 real paid spots fill or at registration close.</div>
+          </div>
+          <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+            <button onclick="purgeTestEntries()" class="btn btn-danger btn-sm">Clear Test Entries</button>
+            <button onclick="forceRcSync()" class="btn btn-glass btn-sm">Sync RC List Now</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Code &amp; Player</th>
+                <th>Rating &amp; Auto-Bracket</th>
+                <th>Fee &amp; Payment</th>
+                <th>Status</th>
+                <th>Audited Actions</th>
+              </tr>
+            </thead>
+            <tbody id="regTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- TAB 2: Admin New Registration -->
+      <div id="tab-new" class="hidden">
+        <div class="card form-card">
+          <h3 style="margin-bottom:0.4rem;">New Admin Registration</h3>
+          <p style="color:var(--muted); font-size:0.86rem; margin-bottom:1rem;">Creating as <strong id="adminCreateName">Admin</strong> (logged in Audit Log).</p>
+          <form id="adminRegForm">
+            <div class="form-group">
+              <label>National Member ID</label>
+              <input type="text" id="a_nid" placeholder="Optional">
+            </div>
+            <div class="grid-3" style="margin-top:0; gap:1rem;">
+              <div class="form-group">
+                <label>First Name *</label>
+                <input type="text" id="a_first" required>
+              </div>
+              <div class="form-group">
+                <label>Last Name *</label>
+                <input type="text" id="a_last" required>
+              </div>
+            </div>
+            <div class="grid-3" style="margin-top:0; gap:1rem;">
+              <div class="form-group">
+                <label>DOB *</label>
+                <input type="text" id="a_dob" placeholder="DD/MM/YYYY" required>
+              </div>
+              <div class="form-group">
+                <label>Gender</label>
+                <select id="a_gender">
+                  <option value="Male">Male</option>
+                  <option value="Female">Female</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid-3" style="margin-top:0; gap:1rem;">
+              <div class="form-group">
+                <label>Email *</label>
+                <input type="email" id="a_email" required>
+              </div>
+              <div class="form-group">
+                <label>Mobile *</label>
+                <input type="tel" id="a_phone" required>
+              </div>
+            </div>
+            <div class="grid-3" style="margin-top:0; gap:1rem;">
+              <div class="form-group">
+                <label>Rating * (Auto-Bracket)</label>
+                <input type="number" id="a_rating" value="1250" required>
+              </div>
+              <div class="form-group">
+                <label>Fee ($ AUD)</label>
+                <input type="number" step="0.01" id="a_fee" value="65">
+              </div>
+            </div>
+            <div class="grid-3" style="margin-top:0; gap:1rem;">
+              <div class="form-group">
+                <label>Club</label>
+                <input type="text" id="a_club" value="Gold Coast Table Tennis">
+              </div>
+              <div class="form-group">
+                <label>Payment Status</label>
+                <select id="a_paid">
+                  <option value="true">Paid (Cash / EFT at Desk)</option>
+                  <option value="false">Unpaid (Backup Only — Does Not Reserve Spot)</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-group">
+              <label style="color:var(--gold);">Audit Reason * (Minimum 4 words)</label>
+              <input type="text" id="a_reason" required placeholder="e.g. Late walk-in entry paid cash at reception">
+            </div>
+            <button type="submit" class="btn btn-gold" style="width:100%;">Save Registration &amp; Log Audit</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- TAB 3: Tournament Pricing, Editable Dates, Dynamic Format & Scores -->
+      <div id="tab-tourney" class="hidden">
+        <div class="card" style="margin-bottom:1.5rem;">
+          <h3>Tournament Dates &amp; Entry Fee (Live Editable)</h3>
+          <p style="color:var(--muted); font-size:0.86rem; margin-bottom:1rem;">Update dates or entry pricing anytime without touching code (requires 4+ word audit reason).</p>
+
+          <div class="grid-3" style="margin-top:0; gap:1rem;">
+            <div class="form-group">
+              <label>Entry Fee ($ AUD)</label>
+              <input type="number" step="0.01" id="adminEntryFeeInput" placeholder="65.00">
+            </div>
+            <div class="form-group">
+              <label>Registrations Open (AEST)</label>
+              <input type="datetime-local" id="adminRegOpenInput">
+            </div>
+            <div class="form-group">
+              <label>Registrations Close (AEST)</label>
+              <input type="datetime-local" id="adminRegCloseInput">
+            </div>
+          </div>
+
+          <div class="grid-3" style="margin-top:0; gap:1rem;">
+            <div class="form-group">
+              <label>Tournament Start Date (AEST)</label>
+              <input type="datetime-local" id="adminEventStartInput">
+            </div>
+            <div class="form-group" style="grid-column: span 2;">
+              <label style="color:var(--gold);">Audit Reason * (Minimum 4 words)</label>
+              <input type="text" id="settingsReasonInput" placeholder="e.g. Updated tournament start date and entry fee for 2027">
+            </div>
+          </div>
+
+          <button onclick="saveTournamentSettings()" class="btn btn-gold btn-sm">Save Dates &amp; Entry Price</button>
+        </div>
+
+        <div class="card" style="margin-bottom:1.5rem;">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:1rem;">
+            <div>
+              <h3>Dynamic Draw &amp; Format Builder</h3>
+              <p style="color:var(--muted); font-size:0.88rem;">Seeds <strong>PAID &amp; CONFIRMED</strong> players (up to 48 per event; aimed at 5+ guaranteed matches).</p>
+            </div>
+            <div style="display:flex; gap:0.65rem; flex-wrap:wrap; align-items:center;">
+              <select id="tourneyDivSelect" onchange="loadAdminMatches()" style="width:auto;">
+                <option value="Over 1000">Over 1000 (Paid Cap 48)</option>
+                <option value="1001 to 1400">1001 to 1400 (Paid Cap 48)</option>
+              </select>
+
+              <select id="formatSelect" style="width:auto;">
+                <option value="groups_6">Groups of 6 (5+ Matches) + Championship &amp; Plate KO</option>
+                <option value="groups_5">Groups of 5 (4+ Matches) + Championship &amp; Plate KO</option>
+                <option value="groups_4">Groups of 4 + Championship &amp; Plate KO</option>
+                <option value="swiss_6">Swiss System (6 Rounds — Everyone Plays Every Round)</option>
+                <option value="compass_ko">Compass / Feed-In Knockout (5+ Matches)</option>
+                <option value="single_ko">Single Elimination Knockout</option>
+              </select>
+
+              <button onclick="generateDraw()" class="btn btn-gold btn-sm">Generate / Switch Format</button>
+            </div>
+          </div>
+
+          <div style="display:flex; gap:0.65rem; flex-wrap:wrap; margin-top:1rem; padding-top:1rem; border-top:1px solid var(--border);">
+            <button onclick="advanceGroupQualifiers()" class="btn btn-glass btn-sm">Seed Knockouts From Group Standings</button>
+            <button onclick="generateNextSwissRound()" class="btn btn-glass btn-sm">+ Generate Next Swiss Round</button>
+            <select id="stageFilter" onchange="renderFilteredMatches()" style="width:auto; margin-left:auto;">
+              <option value="all">Show All Stages</option>
+              <option value="group">Group Matches Only</option>
+              <option value="knockout">Championship Knockout Only</option>
+              <option value="consolation">Consolation / Plate Only</option>
+              <option value="swiss">Swiss Rounds Only</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="adminMatchesList" class="grid-3"></div>
+      </div>
+
+      <!-- TAB 4: Audit Log -->
+      <div id="tab-audit" class="hidden">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Date &amp; Time</th>
+                <th>Admin Profile</th>
+                <th>Player / Code</th>
+                <th>Action</th>
+                <th>Recorded Reason</th>
+              </tr>
+            </thead>
+            <tbody id="auditTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Audited Edit Modal -->
+  <div id="editRegModal" class="modal-backdrop hidden">
+    <div class="card form-card" style="width:100%;">
+      <h3 style="margin-bottom:0.3rem;">Edit Registration (Audited)</h3>
+      <p style="color:var(--muted); font-size:0.85rem; margin-bottom:1rem;">Editing as <strong id="modalAdminName">-</strong> &bull; Player: <strong id="modalPlayerName">-</strong></p>
+
+      <input type="hidden" id="editRegId">
+      <div class="grid-3" style="margin-top:0; gap:1rem;">
+        <div class="form-group">
+          <label>Payment Status</label>
+          <select id="editPaid">
+            <option value="true">PAID (Counts Toward 48 Spot Cap)</option>
+            <option value="false">UNPAID (Backup Only)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Payment Method</label>
+          <select id="editMethod">
+            <option value="CASH_ADMIN">Cash Received by Admin</option>
+            <option value="EFT_ADMIN">Bank Transfer / EFT Verified</option>
+            <option value="STRIPE">Stripe Online Payment</option>
+            <option value="UNPAID">Unpaid</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid-3" style="margin-top:0; gap:1rem;">
+        <div class="form-group">
+          <label>Registration Status</label>
+          <select id="editStatus">
+            <option value="CONFIRMED">CONFIRMED</option>
+            <option value="ON_HOLD">ON_HOLD</option>
+            <option value="REJECTED">REJECTED</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Confirmed RC Rating (Auto-Updates Bracket)</label>
+          <input type="number" id="editRating">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Fee ($ AUD)</label>
+        <input type="number" step="0.01" id="editFee">
+      </div>
+
+      <div class="form-group">
+        <label style="color:var(--gold);">Reason for Edit * (Mandatory — at least 4 words)</label>
+        <input type="text" id="editReason" placeholder="e.g. Player paid $65 cash at club desk before event">
+      </div>
+
+      <div style="display:flex; gap:0.75rem;">
+        <button onclick="submitAuditedEdit()" class="btn btn-gold" style="flex:2;">Save &amp; Record Audit</button>
+        <button onclick="closeEditModal()" class="btn btn-glass" style="flex:1;">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let adminUser = sessionStorage.getItem("gc_admin_user") || "";
+    let adminPass = sessionStorage.getItem("gc_admin_pass") || "";
+    let adminProfileName = sessionStorage.getItem("gc_admin_profile") || "";
+    let cachedRegistrations = [];
+    let cachedMatches = [];
+
+    function authHeaders() {
+      return {
+        "Content-Type": "application/json",
+        "X-Admin-User": adminUser,
+        "X-Admin-Pass": adminPass
+      };
+    }
+
+    function wordCount(str) {
+      return (str || "").trim().split(/\s+/).filter(w => /[A-Za-z0-9]/.test(w)).length;
+    }
+
+    function isoToLocalInput(isoStr) {
+      if (!isoStr) return "";
+      return isoStr.slice(0, 16);
+    }
+
+    if (adminUser && adminPass) {
+      verifyStoredSession();
+    }
+
+    async function verifyStoredSession() {
+      const res = await fetch("/api/auth", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username: adminUser, password: adminPass })
+      });
+      const data = await res.json();
+      if (res.ok && data.ok) {
+        adminProfileName = data.profile_name;
+        showDashboard();
+      }
+    }
+
+    async function unlockAdmin() {
+      const username = document.getElementById("adminUserInput").value.trim();
+      const password = document.getElementById("adminPassInput").value.trim();
+      const res = await fetch("/api/auth", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username, password })
+      });
+      const data = await res.json();
+      if (res.ok && data.ok) {
+        adminUser = data.username;
+        adminPass = password;
+        adminProfileName = data.profile_name;
+        sessionStorage.setItem("gc_admin_user", adminUser);
+        sessionStorage.setItem("gc_admin_pass", adminPass);
+        sessionStorage.setItem("gc_admin_profile", adminProfileName);
+        showDashboard();
+      } else {
+        alert(data.error || "Invalid login.");
+      }
+    }
+
+    function logoutAdmin() {
+      sessionStorage.clear();
+      window.location.reload();
+    }
+
+    function showDashboard() {
+      document.getElementById("loginGate").classList.add("hidden");
+      document.getElementById("adminPanel").classList.remove("hidden");
+      document.getElementById("logoutBtn").classList.remove("hidden");
+      document.getElementById("loggedInAdminBadge").textContent = `Admin: ${adminProfileName} (${adminUser})`;
+      document.getElementById("adminCreateName").textContent = adminProfileName;
+      document.getElementById("modalAdminName").textContent = adminProfileName;
+      loadRegistrations();
+      loadAdminMatches();
+    }
+
+    function switchTab(tabId, btn) {
+      ["tab-reg", "tab-new", "tab-tourney", "tab-audit"].forEach(id => document.getElementById(id).classList.add("hidden"));
+      document.getElementById(tabId).classList.remove("hidden");
+      document.querySelectorAll(".tabs .tab-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    async function loadRegistrations() {
+      const res = await fetch("/api/registrations");
+      const data = await res.json();
+      cachedRegistrations = data.registrations || [];
+
+      if (data.settings) {
+        document.getElementById("adminEntryFeeInput").value = Number(data.settings.entry_fee).toFixed(2);
+        document.getElementById("a_fee").value = Number(data.settings.entry_fee).toFixed(2);
+        document.getElementById("adminRegOpenInput").value = isoToLocalInput(data.settings.reg_open_iso);
+        document.getElementById("adminRegCloseInput").value = isoToLocalInput(data.settings.reg_close_iso);
+        document.getElementById("adminEventStartInput").value = isoToLocalInput(data.settings.event_start_iso);
+      }
+
+      document.getElementById("statRevenue").textContent = `$${data.stats.total_revenue.toFixed(2)}`;
+      document.getElementById("statPending").textContent = `$${data.stats.pending_revenue.toFixed(2)}`;
+      document.getElementById("statCount").textContent = `O1000: ${data.stats.paid_over_1000}/48 | 1001–1400: ${data.stats.paid_u1400}/48 (${data.stats.test_count} Test)`;
+
+      const syncInfo = (data.sync_meta && (data.sync_meta.last_rc_sync || data.sync_meta.last_rc_sync_error)) || "Waiting for trigger (48 paid spots filled or close date)";
+      document.getElementById("syncMetaText").textContent = `${data.stats.rc_list_count} RC players cached • Last sync: ${syncInfo}`;
+
+      const tbody = document.getElementById("regTableBody");
+      tbody.innerHTML = cachedRegistrations.map(r => {
+        const rcNote = r.admin_rc_notes
+          ? `<br><span style="color:#fde68a; font-size:0.78rem;">RC Hold Note: ${escapeHtml(r.admin_rc_notes)}</span>`
+          : (r.rc_profile_info ? `<br><span style="color:#6ee7b7; font-size:0.78rem;">${escapeHtml(r.rc_profile_info)}</span>` : "");
+
+        const testTag = r.is_test_entry
+          ? `<span class="badge" style="background:rgba(99,102,241,0.2); color:#a5b4fc; margin-left:0.35rem;">TEST ($0 / NO CAP)</span>`
+          : "";
+
+        const statusBadge = r.status === "ON_HOLD"
+          ? `<span class="badge badge-unpaid" style="background:rgba(245,196,81,0.18); color:#fde68a;">ON HOLD</span>`
+          : (r.status === "REJECTED"
+            ? `<span class="badge badge-unpaid">REJECTED</span>`
+            : `<span class="badge badge-paid">CONFIRMED</span>`);
+
+        return `
+          <tr>
+            <td>
+              <span style="font-family:monospace; color:var(--gold); font-weight:700;">${escapeHtml(r.unique_code)}</span>
+              &bull; <strong>${escapeHtml(r.full_name)}</strong>${testTag}
+              <span style="color:var(--muted); font-size:0.8rem;"> &bull; DOB: ${escapeHtml(r.dob)}</span>
+              <br><span style="color:var(--muted); font-size:0.78rem;">${escapeHtml(r.email)} | ${escapeHtml(r.phone)} | ${escapeHtml(r.club || '')}</span>
+              ${rcNote}
+            </td>
+            <td><strong>${r.rating}</strong><br><span style="color:var(--gold); font-size:0.8rem;">${escapeHtml(r.division)}</span></td>
+            <td>
+              $${Number(r.fee).toFixed(2)}<br>
+              <span class="badge ${r.paid ? 'badge-paid' : 'badge-unpaid'}">${r.is_test_entry ? 'TEST PAID ($0)' : (r.paid ? 'PAID (SPOT LOCKED)' : 'UNPAID (NO SPOT)')}</span>
+            </td>
+            <td>${statusBadge}</td>
+            <td style="display:flex; gap:0.4rem; flex-wrap:wrap;">
+              <button onclick="openEditModal(${r.id})" class="btn btn-gold btn-sm">Edit / Mark Paid</button>
+              <button onclick="deleteReg(${r.id}, '${escapeHtml(r.full_name)}')" class="btn btn-danger btn-sm">Remove</button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+
+      const auditBody = document.getElementById("auditTableBody");
+      auditBody.innerHTML = (data.audit_logs || []).map(a => `
+        <tr>
+          <td style="white-space:nowrap; font-size:0.82rem; color:var(--muted);">${escapeHtml(a.timestamp)}</td>
+          <td><strong>${escapeHtml(a.admin_name)}</strong><br><span style="font-size:0.76rem; color:var(--muted);">@${escapeHtml(a.admin_username)}</span></td>
+          <td>${escapeHtml(a.target_player)}<br><span style="font-family:monospace; font-size:0.78rem; color:var(--gold);">${escapeHtml(a.target_code)}</span></td>
+          <td>${escapeHtml(a.action)}</td>
+          <td style="color:#fde68a;">${escapeHtml(a.reason)}</td>
+        </tr>
+      `).join("");
+    }
+
+    function openEditModal(id) {
+      const r = cachedRegistrations.find(x => x.id === id);
+      if (!r) return;
+      document.getElementById("editRegId").value = r.id;
+      document.getElementById("modalPlayerName").textContent = `${r.full_name} (${r.unique_code})`;
+      document.getElementById("editPaid").value = r.paid ? "true" : "false";
+      document.getElementById("editMethod").value = r.paid ? (r.payment_method || "STRIPE") : "CASH_ADMIN";
+      document.getElementById("editStatus").value = r.status || "CONFIRMED";
+      document.getElementById("editRating").value = r.rating;
+      document.getElementById("editFee").value = Number(r.fee).toFixed(2);
+      document.getElementById("editReason").value = "";
+      document.getElementById("editRegModal").classList.remove("hidden");
+    }
+
+    function closeEditModal() {
+      document.getElementById("editRegModal").classList.add("hidden");
+    }
+
+    async function submitAuditedEdit() {
+      const reason = document.getElementById("editReason").value.trim();
+      if (wordCount(reason) < 4) {
+        alert("Audit Log Requirement: You must type a reason of at least 4 words explaining this edit.");
+        return;
+      }
+
+      const payload = {
+        id: parseInt(document.getElementById("editRegId").value),
+        paid: document.getElementById("editPaid").value === "true",
+        payment_method: document.getElementById("editMethod").value,
+        status: document.getElementById("editStatus").value,
+        rating: parseInt(document.getElementById("editRating").value),
+        fee: parseFloat(document.getElementById("editFee").value),
+        reason
+      };
+
+      const res = await fetch("/api/edit_registration", {
+        method: "POST",
+        headers: authHeaders(),
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (res.ok && data.ok) {
+        closeEditModal();
+        loadRegistrations();
+      } else {
+        alert(data.error || "Failed to update registration.");
+      }
+    }
+
+    async function saveTournamentSettings() {
+      const fee = parseFloat(document.getElementById("adminEntryFeeInput").value);
+      const openVal = document.getElementById("adminRegOpenInput").value;
+      const closeVal = document.getElementById("adminRegCloseInput").value;
+      const startVal = document.getElementById("adminEventStartInput").value;
+      const reason = document.getElementById("settingsReasonInput").value.trim();
+
+      if (isNaN(fee) || fee < 0) {
+        alert("Enter a valid entry fee amount.");
+        return;
+      }
+      if (wordCount(reason) < 4) {
+        alert("Please enter an audit reason of at least 4 words before saving tournament settings.");
+        return;
+      }
+
+      const payload = {
+        entry_fee: fee,
+        reg_open_iso: openVal ? `${openVal}:00+10:00` : undefined,
+        reg_close_iso: closeVal ? `${closeVal}:00+10:00` : undefined,
+        event_start_iso: startVal ? `${startVal}:00+10:00` : undefined,
+        reason
+      };
+
+      const res = await fetch("/api/update_settings", {
+        method: "POST",
+        headers: authHeaders(),
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (res.ok && data.ok) {
+        alert("Tournament dates & entry fee updated live across the site!");
+        document.getElementById("settingsReasonInput").value = "";
+        loadRegistrations();
+      } else {
+        alert(data.error || "Failed to update settings.");
+      }
+    }
+
+    async function purgeTestEntries() {
+      const reason = prompt("Enter audit reason (min 4 words) to remove all early-access test entries:");
+      if (reason === null) return;
+      if (wordCount(reason) < 4) {
+        alert("Please enter an audit reason of at least 4 words.");
+        return;
+      }
+      const res = await fetch("/api/purge_test_entries", {
+        method: "POST",
+        headers: authHeaders(),
+        body: JSON.stringify({ reason })
+      });
+      const data = await res.json();
+      if (res.ok && data.ok) {
+        alert(`Removed ${data.deleted} test entries.`);
+        loadRegistrations();
+      } else {
+        alert(data.error || "Failed to clear test entries.");
+      }
+    }
+
+    async function forceRcSync() {
+      const res = await fetch("/api/sync_rc_now", {
+        method: "POST",
+        headers: authHeaders(),
+        body: JSON.stringify({})
+      });
+      const data = await res.json();
+      alert(data.ok ? `Synced ${data.imported} players from RatingsCentral.` : `Sync note: ${data.error}`);
+      loadRegistrations();
+    }
+
+    async function deleteReg(id, name) {
+      const reason = prompt(`Enter audit reason (min 4 words) to remove ${name}:`);
+      if (reason === null) return;
+      if (wordCount(reason) < 4) {
+        alert("Removal blocked: You must enter an audit reason of at least 4 words.");
+        return;
+      }
+      const res = await fetch("/api/delete_registration", {
+        method: "POST",
+        headers: authHeaders(),
+        body: JSON.stringify({ id, reason })
+      });
+      if (res.ok) loadRegistrations();
+    }
+
+    document.getElementById("adminRegForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const reason = document.getElementById("a_reason").value.trim();
+      if (wordCount(reason) < 4) {
+        alert("Audit Log Requirement: Please enter at least 4 words explaining why you are adding this player.");
+        return;
+      }
+
+      const isPaid = document.getElementById("a_paid").value === "true";
+      const payload = {
+        national_id: document.getElementById("a_nid").value,
+        first_name: document.getElementById("a_first").value,
+        last_name: document.getElementById("a_last").value,
+        dob: document.getElementById("a_dob").value,
+        gender: document.getElementById("a_gender").value,
+        email: document.getElementById("a_email").value,
+        phone: document.getElementById("a_phone").value,
+        rating: parseInt(document.getElementById("a_rating").value || "1250"),
+        fee: parseFloat(document.getElementById("a_fee").value || "65"),
+        paid: isPaid,
+        payment_method: isPaid ? "CASH_ADMIN" : "UNPAID",
+        club: document.getElementById("a_club").value,
+        rc_verified: true,
+        admin_override: true,
+        audit_reason: reason
+      };
+      const res = await fetch("/api/register", {
+        method: "POST",
+        headers: authHeaders(),
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (res.ok && data.ok) {
+        alert(`Saved! Unique Code: ${data.unique_code} • Bracket: ${data.assigned_bracket}`);
+        e.target.reset();
+        loadRegistrations();
+      } else {
+        alert(data.error || "Failed to save.");
+      }
+    });
+
+    async function generateDraw() {
+      const div = document.getElementById("tourneyDivSelect").value;
+      const fmt = document.getElementById("formatSelect").value;
+      if (!confirm(`Generate draw for ${div} using format "${fmt}"? Only PAID & CONFIRMED players will be seeded.`)) return;
+
+      const res = await fetch("/api/generate_draw", {
+        method: "POST",
+        headers: authHeaders(),
+        body: JSON.stringify({ division: div, format_type: fmt })
+      });
+      const data = await res.json();
+      if (data.ok) loadAdminMatches();
+      else alert(data.error);
+    }
+
+    async function generateNextSwissRound() {
+      const div = document.getElementById("tourneyDivSelect").value;
+      const res = await fetch("/api/generate_draw", {
+        method: "POST",
+        headers: authHeaders(),
+        body: JSON.stringify({ division: div, format_type: "swiss_next" })
+      });
+      const data = await res.json();
+      if (data.ok) loadAdminMatches();
+      else alert(data.error);
+    }
+
+    async function advanceGroupQualifiers() {
+      const div = document.getElementById("tourneyDivSelect").value;
+      const res = await fetch("/api/advance_group_qualifiers", {
+        method: "POST",
+        headers: authHeaders(),
+        body: JSON.stringify({ division: div })
+      });
+      const data = await res.json();
+      if (data.ok) {
+        alert("Championship (#1 & #2) and Consolation (#3 & #4) brackets seeded from group standings!");
+        loadAdminMatches();
+      } else {
+        alert(data.error);
+      }
+    }
+
+    async function loadAdminMatches() {
+      const div = document.getElementById("tourneyDivSelect").value;
+      const res = await fetch(`/api/draw?division=${encodeURIComponent(div)}`);
+      const data = await res.json();
+      cachedMatches = data.matches || [];
+      if (data.format_type) {
+        const sel = document.getElementById("formatSelect");
+        if ([...sel.options].some(o => o.value === data.format_type)) {
+          sel.value = data.format_type;
+        }
+      }
+      renderFilteredMatches();
+    }
+
+    function renderFilteredMatches() {
+      const div = document.getElementById("tourneyDivSelect").value;
+      const stageFilter = document.getElementById("stageFilter").value;
+      const list = document.getElementById("adminMatchesList");
+
+      const filtered = stageFilter === "all"
+        ? cachedMatches
+        : cachedMatches.filter(m => m.stage === stageFilter);
+
+      if (!filtered.length) {
+        list.innerHTML = `<p style="color:var(--muted);">No matches in this view yet for ${div}.</p>`;
+        return;
+      }
+
+      list.innerHTML = filtered.map(m => `
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; font-size:0.78rem; color:var(--gold); margin-bottom:0.6rem;">
+            <span>${escapeHtml(m.group_label || m.stage.toUpperCase())} &bull; R${m.round_num} M#${m.match_num}</span>
+            <span>${m.status.toUpperCase()}</span>
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; margin-bottom:0.5rem;">
+            <span style="font-size:0.88rem;">${escapeHtml(m.player1_name || 'TBD')}</span>
+            <input type="number" id="s1_${m.id}" value="${m.score1}" style="width:65px; padding:0.4rem; text-align:center;">
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; margin-bottom:0.75rem;">
+            <span style="font-size:0.88rem;">${escapeHtml(m.player2_name || 'TBD')}</span>
+            <input type="number" id="s2_${m.id}" value="${m.score2}" style="width:65px; padding:0.4rem; text-align:center;">
+          </div>
+          <input type="text" id="sets_${m.id}" value="${escapeHtml(m.set_scores || '')}" placeholder="Set scores (e.g. 11-8, 11-6, 11-9)" style="margin-bottom:0.75rem; font-size:0.82rem; padding:0.5rem;">
+          <div style="display:flex; gap:0.5rem;">
+            <button onclick="saveScore(${m.id}, false)" class="btn btn-glass btn-sm" style="flex:1;">Update Score</button>
+            <button onclick="saveScore(${m.id}, true)" class="btn btn-gold btn-sm" style="flex:1;">Final &amp; Advance</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    async function saveScore(matchId, complete) {
+      const s1 = parseInt(document.getElementById(`s1_${matchId}`).value || "0");
+      const s2 = parseInt(document.getElementById(`s2_${matchId}`).value || "0");
+      const setScores = document.getElementById(`sets_${matchId}`).value;
+
+      if (complete && s1 === s2) {
+        alert("Scores cannot be tied when finalizing a match.");
+        return;
+      }
+
+      const res = await fetch("/api/update_score", {
+        method: "POST",
+        headers: authHeaders(),
+        body: JSON.stringify({ match_id: matchId, score1: s1, score2: s2, set_scores: setScores, complete })
+      });
+      if (res.ok) loadAdminMatches();
+    }
+  </script>
+</body>
+</html>

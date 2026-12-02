@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Registration &amp; Payment | Gold Coast Cup 2027</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <nav class="navbar">
+    <a href="/" class="brand">GOLD COAST CUP <span>2027</span></a>
+    <div class="nav-links">
+      <a href="/">Info</a>
+      <a href="/update" class="active">My Registration / Pay</a>
+      <a href="/draw">Live Draw</a>
+      <a href="/admin">Admin</a>
+      <a href="/register" class="btn btn-gold btn-sm">Register Here</a>
+    </div>
+  </nav>
+
+  <main class="container">
+    <div class="card form-card">
+      <div class="pill-badge">Player Self-Service</div>
+      <h2 style="font-size:1.75rem; margin-bottom:0.4rem;">Check Registration &amp; Pay</h2>
+      <p style="color:var(--muted); margin-bottom:1.4rem;">Enter the unique profile code emailed to you when you registered (e.g. <strong>GC-8F3K9A</strong>).</p>
+
+      <div style="display:flex; gap:0.6rem; margin-bottom:1.25rem;">
+        <input type="text" id="codeInput" placeholder="Enter Unique Code (GC-XXXXXX)" style="text-transform:uppercase; font-family:monospace; font-size:1.05rem;">
+        <button onclick="lookupCode()" class="btn btn-gold">Find Profile</button>
+      </div>
+
+      <div id="profileResult" class="hidden" style="border-top:1px solid var(--border); padding-top:1.25rem;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.75rem;">
+          <h3 id="pName" style="margin:0;">Player Name</h3>
+          <span id="pPaidBadge" class="badge badge-unpaid">UNPAID</span>
+        </div>
+        <p style="color:var(--muted); font-size:0.9rem; margin-bottom:0.4rem;">Bracket: <strong id="pDiv" style="color:var(--gold);">-</strong> (Rating: <span id="pRating">-</span>)</p>
+        <p style="color:var(--muted); font-size:0.9rem; margin-bottom:0.4rem;">Status: <strong id="pStatus">-</strong></p>
+        <p style="color:var(--muted); font-size:0.9rem; margin-bottom:1.1rem;">Spots Remaining in Bracket: <strong id="pSpots">-</strong></p>
+
+        <div id="payActionBox" class="hidden">
+          <button id="payNowBtn" onclick="payWithCode()" class="btn btn-gold" style="width:100%;">Complete Payment &amp; Lock In Spot</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    let activeCode = "";
+
+    async function lookupCode() {
+      const code = document.getElementById("codeInput").value.trim().toUpperCase();
+      if (!code) return;
+
+      const res = await fetch("/api/lookup_code", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ unique_code: code })
+      });
+      const data = await res.json();
+
+      if (!data.ok) {
+        alert(data.error || "Code not found.");
+        document.getElementById("profileResult").classList.add("hidden");
+        return;
+      }
+
+      const r = data.registration;
+      activeCode = r.unique_code;
+      document.getElementById("profileResult").classList.remove("hidden");
+      document.getElementById("pName").textContent = `${r.full_name} (${r.unique_code})`;
+      document.getElementById("pDiv").textContent = r.division;
+      document.getElementById("pRating").textContent = r.rating;
+      document.getElementById("pStatus").textContent = r.status;
+      document.getElementById("pSpots").textContent = `${data.spots_remaining} / 48 Paid Spots Open`;
+
+      const badge = document.getElementById("pPaidBadge");
+      const payBox = document.getElementById("payActionBox");
+      if (r.paid) {
+        badge.className = "badge badge-paid";
+        badge.textContent = "PAID — SPOT CONFIRMED";
+        payBox.classList.add("hidden");
+      } else {
+        badge.className = "badge badge-unpaid";
+        badge.textContent = "UNPAID — SPOT NOT RESERVED";
+        if (data.spots_remaining > 0) {
+          payBox.classList.remove("hidden");
+          document.getElementById("payNowBtn").textContent = `Pay $${Number(data.current_entry_fee).toFixed(2)} Now & Lock In Spot`;
+        } else {
+          payBox.classList.add("hidden");
+          alert("All 48 paid spots in this bracket are currently full.");
+        }
+      }
+    }
+
+    async function payWithCode() {
+      if (!activeCode) return;
+      const res = await fetch("/api/pay_by_code", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ unique_code: activeCode })
+      });
+      const data = await res.json();
+      if (data.ok) {
+        alert("Payment confirmed! Your spot in the 48-player bracket is now locked in.");
+        lookupCode();
+      } else {
+        alert(data.error || "Payment failed.");
+      }
+    }
+  </script>
+</body>
+</html>
